@@ -104,6 +104,8 @@ import "DPI-C" context function void rvviRefSetGpr(input int reg_index, input bi
    // Interrupt-commit tracking (used by compare() and the retirement block)
    bit        missed_commit;     // a commit window opened since the last retirement
    bit [31:0] missed_commit_mip; // irq_mip while that window was open
+   bit        ack_commit;        // the open commit window came from an irq_ack
+   bit [31:0] ack_commit_mip;    // the core's flopped pins (irq_q) in the irq_ack cycle
    bit        last_commit_fwd;   // the last retirement forwarded a commit (irq_mip)
    int        missed_irq_retires;          // missed-interrupt watchdog: retirements with an interrupt Spike would take
    localparam int MISSED_IRQ_LIMIT = 8;
@@ -621,6 +623,17 @@ import "DPI-C" context function void rvviRefSetGpr(input int reg_index, input bi
       irq_pins_q   <= $root.uvmt_cv32e40p_tb.dut_wrap.cv32e40p_wrapper_i.irq_i & 32'hFFFF0888;
       irq_pins_qq  <= irq_pins_q;
       irq_pins_qqq <= irq_pins_qq;
+      // ACK SNAPSHOT: irq_ack_o/irq_id_o are combinational; the core decides in the ack cycle on
+      // irq_q & mie_bypass (cv32e40p_int_controller). irq_pins_q, read before this edge updates it, is irq_q
+      // in that cycle: exactly the lines the core decided on. Lines that rise later in the window are left
+      // out, so Spike (and the wrapper's priority filter) chooses among the same lines as the core.
+      if ($root.uvmt_cv32e40p_tb.dut_wrap.irq_ack) begin
+         ack_commit     <= 1'b1;
+         ack_commit_mip <= irq_pins_q;
+         if (!irq_pins_q[$root.uvmt_cv32e40p_tb.dut_wrap.irq_id])
+            `uvm_error("Step-and-Compare", $sformatf("ACK SNAPSHOT: acknowledged irq %0d is not in the sampled pins 0x%08x",
+                       $root.uvmt_cv32e40p_tb.dut_wrap.irq_id, irq_pins_q))
+      end
       if (step_compare_if.deferint_prime == 1'b0) begin
          missed_commit     <= 1'b1;
          // The RTL may have decided on lines that dropped up to two cycles before this sample
@@ -637,6 +650,7 @@ import "DPI-C" context function void rvviRefSetGpr(input int reg_index, input bi
       bit is_stepping;
       bit [31:0] irq_fwd_val;
       bit late_commit;
+      bit [31:0] commit_mip;
       // check expected against actual
       if (use_iss) begin
 `ifdef ISS_SPIKE
@@ -650,16 +664,20 @@ import "DPI-C" context function void rvviRefSetGpr(input int reg_index, input bi
           // trap (MIE clear or lines disabled: a wake from WFI). Otherwise an older instruction is still
           // retiring (one or more in the window, e.g. a jal after the handler was decoded): step it and wait.
           late_commit = 1'b0;
+          // A commit from an irq_ack forwards the ack snapshot; one without (a wake from WFI) the accumulated lines
+          commit_mip = ack_commit ? ack_commit_mip : missed_commit_mip;
           // STEPIE GATE: Spike single-stepping with dcsr.stepie == 0 cannot take an interrupt; drop the commit
-          if (missed_commit && missed_commit_mip != 32'b0 && ((rvviRefGetCsr(12'h7b0) & 32'h804) == 32'h004)) begin
+          if (missed_commit && commit_mip != 32'b0 && ((rvviRefGetCsr(12'h7b0) & 32'h804) == 32'h004)) begin
              missed_commit = 1'b0;
+             ack_commit    = 1'b0;
           end
-          else if (missed_commit && missed_commit_mip != 32'b0) begin
+          else if (missed_commit && commit_mip != 32'b0) begin
              if (rvviRefGetPc() != step_compare_if.insn_pc ||
-                 !((rvviRefGetCsr(12'h300) & 32'h8) && (missed_commit_mip & rvviRefGetCsr(12'h304)))) begin
-                rvviRefSyncIrq(missed_commit_mip);
+                 !((rvviRefGetCsr(12'h300) & 32'h8) && (commit_mip & rvviRefGetCsr(12'h304)))) begin
+                rvviRefSyncIrq(commit_mip);
                 late_commit   = 1'b1; // consumed: this step is the commit's
                 missed_commit = 1'b0;
+                ack_commit    = 1'b0;
              end
           end
           else
