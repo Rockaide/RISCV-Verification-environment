@@ -459,6 +459,8 @@ endif
 # For corev_ tests, TEST_FILES will only point to the specific .S for the RUN_INDEX and TEST_NAME provided to make
 ifeq ($(shell echo $(TEST) | head -c 6),corev_)
 TEST_FILES        = $(filter %.c %.S,$(wildcard  $(SIM_TEST_PROGRAM_RESULTS)/$(TEST_NAME)$(OPT_RUN_INDEX_SUFFIX).S))
+# riscv-dv programs never set gp (x3 is a random register), so the linker must not relax la/lui into gp-relative code
+TEST_CFLAGS      += -mno-relax
 else
 TEST_FILES        = $(filter %.c %.S,$(wildcard  $(TEST_TEST_DIR)/*))
 endif
