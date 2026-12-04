@@ -123,11 +123,16 @@ module uvmt_cv32e40p_dut_wrap #(
 
     // --------------------------------------------
     // instantiate the core
-    cv32e40p_wrapper #(
-                 .PULP_XPULP       (PULP_XPULP),
-                 .PULP_CLUSTER     (PULP_CLUSTER),
+    // CV32E40P v1.8.3: cv32e40p_wrapper became cv32e40p_tb_wrapper (core one level lower, in cv32e40p_top_i),
+    // PULP_* parameters became COREV_* and ZFINX, and the APU ports moved inside cv32e40p_top.
+    // The instance name is kept so that dut_wrap.cv32e40p_wrapper_i.tracer_i stays valid.
+    cv32e40p_tb_wrapper #(
+                 .COREV_PULP       (PULP_XPULP),
+                 .COREV_CLUSTER    (PULP_CLUSTER),
                  .FPU              (FPU),
-                 .PULP_ZFINX       (PULP_ZFINX),
+                 .FPU_ADDMUL_LAT   (0),
+                 .FPU_OTHERS_LAT   (0),
+                 .ZFINX            (PULP_ZFINX),
                  .NUM_MHPMCOUNTERS (NUM_MHPMCOUNTERS)
                 )
     cv32e40p_wrapper_i
@@ -158,16 +163,6 @@ module uvmt_cv32e40p_dut_wrap #(
          .data_addr_o            ( obi_memory_data_if.addr        ),
          .data_wdata_o           ( obi_memory_data_if.wdata       ),
          .data_rdata_i           ( obi_memory_data_if.rdata       ),
-
-         // APU not verified in cv32e40p (future work)
-         .apu_req_o              (                                ),
-         .apu_gnt_i              ( 1'b0                           ),
-         .apu_operands_o         (                                ),
-         .apu_op_o               (                                ),
-         .apu_flags_o            (                                ),
-         .apu_rvalid_i           ( 1'b0                           ),
-         .apu_result_i           ( {32{1'b0}}                     ),
-         .apu_flags_i            ( {5{1'b0}}                      ), // APU_NUSFLAGS_CPU
 
          .irq_i                  ( irq_uvma                       ),
          .irq_ack_o              ( irq_ack                        ),

@@ -15,7 +15,8 @@ export SHELL = /bin/bash
 
 CV_CORE_REPO   ?= https://github.com/openhwgroup/cv32e40p
 CV_CORE_BRANCH ?= master
-CV_CORE_HASH   ?= fcd5968
+# CV32E40P v1.8.3 (tag cv32e40p_v1.8.3). The fcd5968 setup is on the branch this one was made from.
+CV_CORE_HASH   ?= 360d272898d81806be3377193870dbf83a3ea79f
 CV_CORE_TAG    ?= none
 # The CV_CORE_HASH above points to version of the RTL that is newer, but
 # logically equivalent RTL with respect to v1.0.0 RTL freeze version.

@@ -195,6 +195,8 @@ ifeq ($(call IS_YES,$(USE_ISS)),YES)
     endif
 endif
 XRUN_USER_COMPILE_ARGS += +define+$(CV_CORE_UC)_TRACE_EXECUTION
+# CV32E40P v1.8.3 instantiates cv32e40p_core_log only under this define (fcd5968 always did): keep the parameter banner
+XRUN_USER_COMPILE_ARGS += +define+$(CV_CORE_UC)_CORE_LOG
 XRUN_USER_COMPILE_ARGS += +define+UVM
 ifeq ($(call IS_YES,$(USE_ISS)),YES)
 	XRUN_PLUSARGS += +USE_ISS

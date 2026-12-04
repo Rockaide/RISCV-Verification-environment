@@ -53,7 +53,7 @@
 import uvm_pkg::*;      // needed for the UVM messaging service (`uvm_info(), etc.)
 
 `include "uvm_macros.svh"
-`define CV32E40P_CORE   $root.uvmt_cv32e40p_tb.dut_wrap.cv32e40p_wrapper_i.core_i
+`define CV32E40P_CORE   $root.uvmt_cv32e40p_tb.dut_wrap.cv32e40p_wrapper_i.cv32e40p_top_i.core_i
 `define CV32E40P_TRACER $root.uvmt_cv32e40p_tb.dut_wrap.cv32e40p_wrapper_i.tracer_i
 
 // TODO change names
@@ -340,7 +340,7 @@ import "DPI-C" context function void rvviRefSetGpr(input int reg_index, input bi
          if (!last_commit_fwd && rvviRefCsrCompare(12'h344, mip_cmp) != 0) begin print_mismatch_history($sformatf("mip CSR Mismatch. Spike: 0x%08x RTL: 0x%08x", rvviRefGetCsr(12'h344), mip_cmp)); end
          if (rvviRefCsrCompare(12'hCD2, 32'h0) != 0) begin print_mismatch_history($sformatf("zfinx CSR Mismatch. Spike: 0x%08x", rvviRefGetCsr(12'hCD2))); end
          
-         if (`CV32E40P_CORE.cs_registers_i.PULP_XPULP) begin
+         if (`CV32E40P_CORE.cs_registers_i.COREV_PULP) begin
             if (rvviRefCsrCompare(12'hCC0, `CV32E40P_CORE.cs_registers_i.hwlp_start_i[0]) != 0) begin print_mismatch_history($sformatf("lpstart0 CSR Mismatch. Spike: 0x%08x", rvviRefGetCsr(12'hCC0))); end
             if (rvviRefCsrCompare(12'hCC1, `CV32E40P_CORE.cs_registers_i.hwlp_end_i[0]) != 0) begin print_mismatch_history($sformatf("lpend0 CSR Mismatch. Spike: 0x%08x", rvviRefGetCsr(12'hCC1))); end
             if (rvviRefCsrCompare(12'hCC2, `CV32E40P_CORE.cs_registers_i.hwlp_cnt_i[0]) != 0) begin print_mismatch_history($sformatf("lpcount0 CSR Mismatch. Spike: 0x%08x", rvviRefGetCsr(12'hCC2))); end
@@ -356,7 +356,7 @@ import "DPI-C" context function void rvviRefSetGpr(input int reg_index, input bi
       end else begin
          // Increment the checks even if we skip them to avoid "CSR was checked 0 times!" UVM_ERROR.
          // This matches the behavior of the Imperas ISS branch.
-         step_compare_if.num_csr_checks += 8 + (`CV32E40P_CORE.cs_registers_i.PULP_XPULP ? 8 : 0);
+         step_compare_if.num_csr_checks += 8 + (`CV32E40P_CORE.cs_registers_i.COREV_PULP ? 8 : 0);
       end
 `else
       foreach(`CV32E40P_RM_RVVI_STATE.csr[index]) begin
