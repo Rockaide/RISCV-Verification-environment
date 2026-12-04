@@ -23,13 +23,13 @@ tests:
     build: uvmt_cv32e40p
     description: Interrupt directed test  
     dir: cv32e40p/sim/uvmt
-    cmd: make test COREV=YES TEST=interrupt_test
+    cmd: make test COREV=YES TEST=interrupt_test CV_SW_MARCH=rv32imc_zicsr_zifencei
     
   corev_rand_interrupt:
     build: uvmt_cv32e40p
     description: Interrupt random test
     dir: cv32e40p/sim/uvmt
-    cmd: make gen_corev-dv test COREV=YES TEST=corev_rand_interrupt
+    cmd: make gen_corev-dv test COREV=YES TEST=corev_rand_interrupt CV_SW_MARCH=rv32imc_zicsr_zifencei
     num: 2
 
   illegal:
@@ -40,7 +40,7 @@ tests:
   debug_test:
     build: uvmt_cv32e40p
     dir: cv32e40p/sim/uvmt
-    cmd: make test COREV=YES TEST=debug_test
+    cmd: make test COREV=YES TEST=debug_test CV_SW_MARCH=rv32imc_zicsr_zifencei
 
   csr_instructions:
     build: uvmt_cv32e40p
@@ -65,13 +65,13 @@ tests:
     build: uvmt_cv32e40p  
     description: Generated corev-dv random instruction test
     dir: cv32e40p/sim/uvmt
-    cmd: make gen_corev-dv test COREV=YES TEST=corev_rand_instr_test
+    cmd: make gen_corev-dv test COREV=YES TEST=corev_rand_instr_test CV_SW_MARCH=rv32imc_zicsr_zifencei
     num: 2
 
   corev_rand_jump_stress_test:
     build: uvmt_cv32e40p  
     description: Generated corev-dv jump stress test
     dir: cv32e40p/sim/uvmt
-    cmd: make gen_corev-dv test COREV=YES TEST=corev_rand_jump_stress_test
+    cmd: make gen_corev-dv test COREV=YES TEST=corev_rand_jump_stress_test CV_SW_MARCH=rv32imc_zicsr_zifencei
     num: 2
 
