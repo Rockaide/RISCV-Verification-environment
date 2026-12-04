@@ -102,8 +102,8 @@ import "DPI-C" context function void rvviRefSetGpr(input int reg_index, input bi
    bit  miscompare;
    bit  is_stall_sim = 0;
    // Interrupt-commit tracking (used by compare() and the retirement block)
-   bit        missed_commit;     // a commit window opened since the last retirement
-   bit [31:0] missed_commit_mip; // irq_mip while that window was open
+   bit        pending_commit;    // a commit window was sampled and no retirement has consumed it yet
+   bit [31:0] pending_commit_mip; // lines accumulated while that window was open (used without an irq_ack)
    bit        ack_commit;        // the open commit window came from an irq_ack
    bit [31:0] ack_commit_mip;    // the core's flopped pins (irq_q) in the irq_ack cycle
    bit        last_commit_fwd;   // the last retirement forwarded a commit (irq_mip)
@@ -635,10 +635,10 @@ import "DPI-C" context function void rvviRefSetGpr(input int reg_index, input bi
                        $root.uvmt_cv32e40p_tb.dut_wrap.irq_id, irq_pins_q))
       end
       if (step_compare_if.deferint_prime == 1'b0) begin
-         missed_commit     <= 1'b1;
+         pending_commit     <= 1'b1;
          // The RTL may have decided on lines that dropped up to two cycles before this sample
          // Accumulate over the window (lines may drop while it is open); reset once consumed
-         missed_commit_mip <= (missed_commit ? missed_commit_mip : 32'b0) |
+         pending_commit_mip <= (pending_commit ? pending_commit_mip : 32'b0) |
                               $root.uvmt_cv32e40p_tb.irq_mip | irq_pins_q | irq_pins_qq | irq_pins_qqq;
       end
    end
@@ -665,23 +665,23 @@ import "DPI-C" context function void rvviRefSetGpr(input int reg_index, input bi
           // retiring (one or more in the window, e.g. a jal after the handler was decoded): step it and wait.
           late_commit = 1'b0;
           // A commit from an irq_ack forwards the ack snapshot; one without (a wake from WFI) the accumulated lines
-          commit_mip = ack_commit ? ack_commit_mip : missed_commit_mip;
+          commit_mip = ack_commit ? ack_commit_mip : pending_commit_mip;
           // STEPIE GATE: Spike single-stepping with dcsr.stepie == 0 cannot take an interrupt; drop the commit
-          if (missed_commit && commit_mip != 32'b0 && ((rvviRefGetCsr(12'h7b0) & 32'h804) == 32'h004)) begin
-             missed_commit = 1'b0;
+          if (pending_commit && commit_mip != 32'b0 && ((rvviRefGetCsr(12'h7b0) & 32'h804) == 32'h004)) begin
+             pending_commit = 1'b0;
              ack_commit    = 1'b0;
           end
-          else if (missed_commit && commit_mip != 32'b0) begin
+          else if (pending_commit && commit_mip != 32'b0) begin
              if (rvviRefGetPc() != step_compare_if.insn_pc ||
                  !((rvviRefGetCsr(12'h300) & 32'h8) && (commit_mip & rvviRefGetCsr(12'h304)))) begin
                 rvviRefSyncIrq(commit_mip);
                 late_commit   = 1'b1; // consumed: this step is the commit's
-                missed_commit = 1'b0;
+                pending_commit = 1'b0;
                 ack_commit    = 1'b0;
              end
           end
           else
-             missed_commit = 1'b0;
+             pending_commit = 1'b0;
           rvviRefEventStep(step_compare_if.insn_pc);
 
           // VOLATILE LOADS: a load from a testbench-only register (random number, ticks) takes the
@@ -778,7 +778,7 @@ import "DPI-C" context function void rvviRefSetGpr(input int reg_index, input bi
              if (rvviRefGetCsr(12'h300) & 32'h8)
                 irq_fwd_val &= ~rvviRefGetCsr(12'h304);
           end
-          if (last_commit_fwd || missed_commit) missed_irq_retires = 0;
+          if (last_commit_fwd || pending_commit) missed_irq_retires = 0;
 
           // ---------------------------------------------------------------------------------------
           // DEBUG INSTRUMENTATION: dump every control signal feeding the dret/interrupt gating
