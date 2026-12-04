@@ -1,0 +1,13 @@
+diff --git a/riscv-target/OpenHW/device/cv32e40p/Makefile.include b/riscv-target/OpenHW/device/cv32e40p/Makefile.include
+index eb09d114..52bcf840 100644
+--- a/riscv-target/OpenHW/device/cv32e40p/Makefile.include
++++ b/riscv-target/OpenHW/device/cv32e40p/Makefile.include
+@@ -35,7 +35,7 @@ RISCV_OBJDUMP  ?= $(RISCV_PREFIX)objdump
+ RISCV_OBJCOPY  ?= $(RISCV_PREFIX)objcopy
+ RISCV_NM       ?= $(RISCV_PREFIX)nm
+ RISCV_READELF  ?= $(RISCV_PREFIX)readelf
+-RISCV_GCC_OPTS ?= -static -mcmodel=medany -fvisibility=hidden -nostdlib -nostartfiles $(RVTEST_DEFINES)
++RISCV_GCC_OPTS ?= -static -mcmodel=medany -fvisibility=hidden -nostdlib -nostartfiles $(RVTEST_DEFINES) -march=rv32imc_zicsr_zifencei
+ 
+ COMPILE_TARGET=\
+ 	$$(RISCV_GCC) $(1) $$(RISCV_GCC_OPTS) \
